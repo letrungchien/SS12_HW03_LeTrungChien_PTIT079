@@ -1,0 +1,56 @@
+BÀI TẬP 03: Sinh mã nguồn API Spring Boot từ tài liệu SRS
+VAI TRÒ: Đóng vai một Senior Backend Developer chuyên nghiệp, có kinh nghiệm thiết kế hệ thống Spring Boot chuẩn chỉnh, tối ưu và bảo mật.
+
+NHIỆM VỤ: Sinh toàn bộ mã nguồn Java Spring Boot cho chức năng "Đăng ký mở tài khoản cơ bản" dựa trên đặc tả SRS dưới đây.
+
+---
+MÔ TẢ NGHIỆP VỤ (SRS - Software Requirement Specification):
+1. Chức năng: Đăng ký mở tài khoản cơ bản cho khách hàng mới.
+2. Input (Request Body - JSON):
+   - fullName: Họ và tên khách hàng (Không được trống).
+   - phone: Số điện thoại liên hệ (Không được trống, đúng định dạng số điện thoại Việt Nam).
+   - email: Địa chỉ email (Không được trống, đúng định dạng email).
+   - citizenId: Số Căn cước công dân (Không được trống, phải có đúng 12 chữ số).
+3. Output (Response Body - JSON):
+   - accountId: Mã định danh tài khoản (Dạng Long hoặc UUID, tự động sinh).
+   - accountNumber: Số tài khoản ngân hàng (Chuỗi 10 chữ số ngẫu nhiên, tự sinh).
+   - status: Trạng thái tài khoản (Enum: PENDING - Chờ duyệt hoặc ACTIVE - Hoạt động. Mặc định sau khi đăng ký là PENDING).
+4. Quy tắc nghiệp vụ (Business Rules):
+   - Hệ thống cần kiểm tra trùng lặp Email, Số điện thoại và Số CCCD (citizenId) trong cơ sở dữ liệu. Nếu trùng, trả về mã lỗi 400 Bad Request kèm thông điệp lỗi rõ ràng.
+   - Số tài khoản (accountNumber) sinh ra phải là duy nhất và có độ dài đúng 10 chữ số.
+
+---
+YÊU CẦU CẤU TRÚC MÃ NGUỒN:
+Sinh đầy đủ các class theo chuẩn MVC & Clean Architecture trong Package `com.example.bank`:
+1. DTOs:
+   - AccountRegisterRequest: Chứa các trường input với annotations `@NotBlank`, `@Email`, và Custom Annotation `@CitizenId` để validate định dạng CCCD 12 số.
+   - AccountRegisterResponse: Chứa các trường output.
+2. Custom Validator:
+   - @CitizenId (Annotation) và CitizenIdValidator (class implement ConstraintValidator) để validate citizenId có đúng 12 chữ số hay không.
+3. Entity:
+   - Account: Chứa thông tin tài khoản ánh xạ xuống Database (id, fullName, phone, email, citizenId, accountNumber, status, createdAt).
+   - AccountStatus: Enum chứa các giá trị PENDING, ACTIVE.
+4. Repository:
+   - AccountRepository: Kế thừa JpaRepository, khai báo các method kiểm tra tồn tại của email, phone, citizenId, accountNumber.
+5. Service:
+   - AccountService: Interface định nghĩa phương thức `registerAccount(AccountRegisterRequest request)`.
+   - AccountServiceImpl: Triển khai AccountService, thực hiện check trùng lặp, sinh số tài khoản ngẫu nhiên 10 số (đảm bảo không trùng lặp), map sang Entity, lưu Database, map sang Response DTO.
+6. Controller:
+   - AccountController: Định nghĩa REST API endpoint POST `/api/accounts/register` nhận DTO Request, validate dữ liệu với `@Valid`, gọi Service và trả về DTO Response với HTTP Status 201 Created.
+7. Exception Handling:
+   - Tạo custom exception BusinessException (RuntimeException).
+   - Tạo GlobalExceptionHandler sử dụng `@RestControllerAdvice` để bắt các ngoại lệ Validation (MethodArgumentNotValidException) và BusinessException, trả về response lỗi dạng JSON có cấu trúc đẹp mắt (timestamp, status, error, message, details).
+8. Configuration & Main Class:
+   - BankApplication: Class chạy chính của ứng dụng.
+   - application.properties: Cấu hình cơ sở dữ liệu H2 in-memory và hiển thị SQL logs.
+
+---
+YÊU CẦU CHẤT LƯỢNG CODE & FORMAT:
+- Viết JavaDoc đầy đủ cho tất cả các Class, Interface và Method công khai bằng tiếng Anh/Việt.
+- Thêm comment chi tiết bằng TIẾNG VIỆT trong các đoạn code xử lý logic nghiệp vụ (đặc biệt là phần sinh số tài khoản và check trùng lặp trong ServiceImpl).
+- Sử dụng thư viện Lombok (như @Data, @Builder, @NoArgsConstructor, @AllArgsConstructor, @Slf4j) để mã nguồn ngắn gọn, hiện đại.
+- Mã nguồn phải biên dịch được và không có lỗi cú pháp.
+
+---
+BONUS TASK:
+Sinh một sơ đồ Mermaid mô tả luồng đi của dữ liệu từ Client -> Controller -> Service -> Database và luồng Response ngược lại, nhúng trong phần giải thích.
